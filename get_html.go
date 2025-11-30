@@ -2,6 +2,7 @@ package gocrawler
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
@@ -34,4 +35,62 @@ func getFirstParagraphFromHTML(html string) string {
 	}
 
 	return doc.Find("p").First().Text()
+}
+
+func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlBody))
+	if err != nil {
+		return nil, fmt.Errorf("can't make doc: %w", err)
+	}
+
+	results := make([]string, 0)
+
+	doc.Find("a[href]").Each(func(i int, s *goquery.Selection) {
+		href, exists := s.Attr("href")
+		if !exists {
+			return
+		}
+
+		parsed, err := url.Parse(href)
+		if err != nil {
+			return
+		}
+
+		if !parsed.IsAbs() {
+			// relative url
+			parsed = baseURL.ResolveReference(parsed)
+		}
+		results = append(results, parsed.String())
+
+	})
+	return results, nil
+}
+
+func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlBody))
+	if err != nil {
+		return nil, fmt.Errorf("can't make doc: %w", err)
+	}
+
+	results := make([]string, 0)
+
+	doc.Find("img").Each(func(i int, s *goquery.Selection) {
+		href, exists := s.Attr("src")
+		if !exists {
+			return
+		}
+
+		parsed, err := url.Parse(href)
+		if err != nil {
+			return
+		}
+
+		if !parsed.IsAbs() {
+			// relative url
+			parsed = baseURL.ResolveReference(parsed)
+		}
+		results = append(results, parsed.String())
+
+	})
+	return results, nil
 }

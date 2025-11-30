@@ -1,6 +1,10 @@
 package gocrawler
 
-import "testing"
+import (
+	"net/url"
+	"reflect"
+	"testing"
+)
 
 func TestGetHTML(t *testing.T) {
 	tests := []struct {
@@ -77,6 +81,135 @@ func TestGetParagraph(t *testing.T) {
 			actual := getFirstParagraphFromHTML(tc.inputHTML)
 			if actual != tc.expected {
 				t.Errorf("Test %v - %s FAIL: expected result: '%v', actual: '%v'", i, tc.name, tc.expected, actual)
+			}
+		})
+	}
+}
+
+func TestGetURLs(t *testing.T) {
+	tests := []struct {
+		name      string
+		inputHTML string
+		inputURL  string
+		expected  []string
+	}{
+		{
+			name:      "absolute url",
+			inputHTML: `<html><body><a href="https://blog.boot.dev"><span>Boot.dev</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{"https://blog.boot.dev"},
+		},
+		{
+			name:      "relative url",
+			inputHTML: `<html><body><a href="/xyz"><span>Boot.dev</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{"https://blog.boot.dev/xyz"},
+		},
+		{
+			name:      "missing href",
+			inputHTML: `<html><body><a><span>Boot.dev</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{},
+		},
+		{
+			name:      "no url",
+			inputHTML: `<html><body><span>Boot.dev</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{},
+		},
+		{
+			name:      "multiple relative urls",
+			inputHTML: `<html><body><a href="/xyz"><span>Boot.dev</span></a><a href="/abc"><span>Boot.dev2</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected: []string{
+				"https://blog.boot.dev/xyz",
+				"https://blog.boot.dev/abc",
+			},
+		},
+		{
+			name:      "multiple mixed urls",
+			inputHTML: `<html><body><a href="/xyz"><span>Boot.dev</span></a><a href="/abc"><span>Boot.dev2</span></a><a href="https://blog.horia.dev/abc"><span>Boot.horia</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected: []string{
+				"https://blog.boot.dev/xyz",
+				"https://blog.boot.dev/abc",
+				"https://blog.horia.dev/abc",
+			},
+		},
+	}
+
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+
+			baseURL, err := url.Parse(tc.inputURL)
+			if err != nil {
+				t.Errorf("Test %v - %s FAIL: couldn't parse input URL: %v", i, tc.name, err)
+				return
+			}
+
+			actual, err := getURLsFromHTML(tc.inputHTML, baseURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: unexpected error: %v", i, tc.name, err)
+			}
+
+			if !reflect.DeepEqual(actual, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected %v, got %v", i, tc.name, tc.expected, actual)
+			}
+		})
+	}
+}
+func TestGetImages(t *testing.T) {
+	tests := []struct {
+		name      string
+		inputHTML string
+		inputURL  string
+		expected  []string
+	}{
+		{
+			name:      "relative url",
+			inputHTML: `<html><body><img src="/logo.png" alt="Logo"></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{"https://blog.boot.dev/logo.png"},
+		},
+		{
+			name:      "absolute url",
+			inputHTML: `<html><body><img src="https://blog.boot.dev/logo.png" alt="Logo"></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{"https://blog.boot.dev/logo.png"},
+		},
+		{
+			name:      "missing attrs",
+			inputHTML: `<html><body><img alt="Logo"></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected:  []string{},
+		},
+		{
+			name:      "multiple mixed urls",
+			inputHTML: `<html><body><img src="/xyz.webp"><p>Boot.dev</p><img src="/abc.png"><h1>My title</h1><a href="https://blog.horia.dev/abc"><span>Boot.horia</span></a></body></html>`,
+			inputURL:  "https://blog.boot.dev",
+			expected: []string{
+				"https://blog.boot.dev/xyz.webp",
+				"https://blog.boot.dev/abc.png",
+			},
+		},
+	}
+
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+
+			baseURL, err := url.Parse(tc.inputURL)
+			if err != nil {
+				t.Errorf("Test %v - %s FAIL: couldn't parse input URL: %v", i, tc.name, err)
+				return
+			}
+
+			actual, err := getImagesFromHTML(tc.inputHTML, baseURL)
+			if err != nil {
+				t.Fatalf("Test %v - %s FAIL: unexpected error: %v", i, tc.name, err)
+			}
+
+			if !reflect.DeepEqual(actual, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected %v, got %v", i, tc.name, tc.expected, actual)
 			}
 		})
 	}
