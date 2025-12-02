@@ -214,3 +214,140 @@ func TestGetImages(t *testing.T) {
 		})
 	}
 }
+
+func TestGetPageData(t *testing.T) {
+	tests := []struct {
+		name      string
+		inputURL  string
+		inputBody string
+		expected  PageData
+	}{
+		{
+			name:     "basic sample",
+			inputURL: "https://blog.boot.dev",
+			inputBody: `<html><body>
+        <h1>Test Title</h1>
+        <p>This is the first paragraph.</p>
+        <a href="/link1">Link 1</a>
+        <img src="/image1.jpg" alt="Image 1">
+    </body></html>`,
+			expected: PageData{
+				URL:            "https://blog.boot.dev",
+				H1:             "Test Title",
+				FirstParagraph: "This is the first paragraph.",
+				OutgoingLinks:  []string{"https://blog.boot.dev/link1"},
+				ImageURLs:      []string{"https://blog.boot.dev/image1.jpg"},
+			},
+		},
+		{
+			name:     "fallback paragraph when no <main>",
+			inputURL: "https://blog.boot.dev",
+			inputBody: `
+<html>
+  <body>
+    <h1>Title</h1>
+    <p>Outside paragraph wins.</p>
+    <a href="/x">x</a>
+    <img src="/img.png">
+  </body>
+</html>`,
+			expected: PageData{
+				URL:            "https://blog.boot.dev",
+				H1:             "Title",
+				FirstParagraph: "Outside paragraph wins.",
+				OutgoingLinks:  []string{"https://blog.boot.dev/x"},
+				ImageURLs:      []string{"https://blog.boot.dev/img.png"},
+			},
+		},
+		{
+			name:     "malformed HTML still parsed; absolute link and image",
+			inputURL: "https://blog.boot.dev",
+			inputBody: `
+<html body>
+  <h1>Messy</h1>
+  <a href="https://other.com/path">Other</a>
+  <img src="https://cdn.boot.dev/banner.jpg">
+</html body>`,
+			expected: PageData{
+				URL:            "https://blog.boot.dev",
+				H1:             "Messy",
+				FirstParagraph: "", // no <p> present
+				OutgoingLinks:  []string{"https://other.com/path"},
+				ImageURLs:      []string{"https://cdn.boot.dev/banner.jpg"},
+			},
+		},
+		{
+			name:     "no h1 and no paragraph",
+			inputURL: "https://blog.boot.dev",
+			inputBody: `
+<html>
+  <body>
+    <a href="/only-link">Only link</a>
+    <img src="/only.png">
+  </body>
+</html>`,
+			expected: PageData{
+				URL:            "https://blog.boot.dev",
+				H1:             "",
+				FirstParagraph: "",
+				OutgoingLinks:  []string{"https://blog.boot.dev/only-link"},
+				ImageURLs:      []string{"https://blog.boot.dev/only.png"},
+			},
+		},
+		{
+			name:     "multiple links and images preserve order",
+			inputURL: "https://blog.boot.dev",
+			inputBody: `
+<html><body>
+  <h1>t</h1>
+  <main><p>p</p></main>
+  <a href="/a1">a1</a>
+  <a href="https://x.dev/a2">a2</a>
+  <img src="/i1.png">
+  <img src="https://x.dev/i2.png">
+</body></html>`,
+			expected: PageData{
+				URL:            "https://blog.boot.dev",
+				H1:             "t",
+				FirstParagraph: "p",
+				OutgoingLinks: []string{
+					"https://blog.boot.dev/a1",
+					"https://x.dev/a2",
+				},
+				ImageURLs: []string{
+					"https://blog.boot.dev/i1.png",
+					"https://x.dev/i2.png",
+				},
+			},
+		},
+		{
+			name:     "invalid base URL → empty link/image slices",
+			inputURL: `:\\invalidBaseURL`,
+			inputBody: `
+<html>
+  <body>
+    <h1>Title</h1>
+    <p>Paragraph</p>
+    <a href="/path">path</a>
+    <img src="/logo.png">
+  </body>
+</html>`,
+			expected: PageData{
+				URL:            `:\\invalidBaseURL`,
+				H1:             "Title",
+				FirstParagraph: "Paragraph",
+				OutgoingLinks:  nil,
+				ImageURLs:      nil,
+			},
+		},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			pageData := extractPageData(tc.inputBody, tc.inputURL)
+
+			if !reflect.DeepEqual(pageData, tc.expected) {
+				t.Errorf("Test %v - %s FAIL: expected %v, got %v", i, tc.name, tc.expected, pageData)
+			}
+		})
+	}
+}

@@ -94,3 +94,38 @@ func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 	})
 	return results, nil
 }
+
+type PageData struct {
+	URL            string
+	H1             string
+	FirstParagraph string
+	OutgoingLinks  []string
+	ImageURLs      []string
+}
+
+func extractPageData(html, pageURL string) PageData {
+	h1, _ := getH1FromHTML(html)
+	firstParagraph := getFirstParagraphFromHTML(html)
+
+	processedPageURL, err := url.Parse(pageURL)
+	if err != nil {
+		return PageData{
+			URL:            pageURL,
+			H1:             h1,
+			FirstParagraph: firstParagraph,
+			OutgoingLinks:  nil,
+			ImageURLs:      nil,
+		}
+	}
+
+	urls, _ := getURLsFromHTML(html, processedPageURL)
+	images, _ := getImagesFromHTML(html, processedPageURL)
+
+	return PageData{
+		URL:            pageURL,
+		H1:             h1,
+		FirstParagraph: firstParagraph,
+		OutgoingLinks:  urls,
+		ImageURLs:      images,
+	}
+}
