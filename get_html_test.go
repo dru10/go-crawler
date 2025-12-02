@@ -1,4 +1,4 @@
-package gocrawler
+package main
 
 import (
 	"net/url"
