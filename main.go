@@ -6,14 +6,6 @@ import (
 	"strconv"
 )
 
-func printPages(pages map[string]PageData) {
-	idx := 0
-	for normalizedURL, _ := range pages {
-		fmt.Printf("%d - %s\n", idx, normalizedURL)
-		idx++
-	}
-}
-
 func main() {
 	args := os.Args
 	if len(args) < 4 {
