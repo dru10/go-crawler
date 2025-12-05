@@ -5,9 +5,11 @@ import (
 	"os"
 )
 
-func printPages(pages map[string]int) {
-	for normalizedURL, count := range pages {
-		fmt.Printf("%d - %s\n", count, normalizedURL)
+func printPages(pages map[string]PageData) {
+	idx := 0
+	for normalizedURL, _ := range pages {
+		fmt.Printf("%d - %s\n", idx, normalizedURL)
+		idx++
 	}
 }
 
@@ -23,9 +25,15 @@ func main() {
 	}
 
 	rawURL := args[1]
-	fmt.Printf("starting crawl of %v\n", rawURL)
 
-	pages := map[string]int{}
+	const maxConcurrency = 5
+	cfg, err := configure(rawURL, maxConcurrency)
+	if err != nil {
+		fmt.Printf("Error - configure: %v", err)
+		return
+	}
+
+	fmt.Printf("starting crawl of %v\n", rawURL)
 
 	// // --- SETUP SIGINT HANDLER ---
 	// sigChan := make(chan os.Signal, 1)
@@ -39,7 +47,10 @@ func main() {
 	// }()
 	// // -----------------------------
 
-	crawlPage(rawURL, rawURL, pages)
-	printPages(pages)
+	cfg.wg.Add(1)
+	go cfg.crawlPage(rawURL)
+	cfg.wg.Wait()
+
+	printPages(cfg.pages)
 
 }
