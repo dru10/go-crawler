@@ -45,6 +45,10 @@ func (cfg *config) crawlPage(rawCurrentURL string) {
 		cfg.wg.Done()
 	}()
 
+	if cfg.getNumPages() > cfg.maxPages {
+		return
+	}
+
 	current, err := url.Parse(rawCurrentURL)
 	if err != nil {
 		fmt.Printf("can't parse url '%v'", rawCurrentURL)

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
 )
 
 func printPages(pages map[string]PageData) {
@@ -15,19 +16,20 @@ func printPages(pages map[string]PageData) {
 
 func main() {
 	args := os.Args
-	if len(args) < 2 {
-		fmt.Println("no website provided")
+	if len(args) < 4 {
+		fmt.Println("not enough arguments provided")
+		fmt.Println("usage: crawler <baseURL> <maxConcurrency> <maxPages>")
 		os.Exit(1)
 	}
-	if len(args) > 2 {
+	if len(args) > 4 {
 		fmt.Println("too many arguments provided")
 		os.Exit(1)
 	}
 
 	rawURL := args[1]
-
-	const maxConcurrency = 5
-	cfg, err := configure(rawURL, maxConcurrency)
+	maxConcurrency, _ := strconv.Atoi(args[2])
+	maxPages, _ := strconv.Atoi(args[3])
+	cfg, err := configure(rawURL, maxConcurrency, maxPages)
 	if err != nil {
 		fmt.Printf("Error - configure: %v", err)
 		return
