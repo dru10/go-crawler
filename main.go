@@ -53,6 +53,5 @@ func main() {
 	go cfg.crawlPage(rawURL)
 	cfg.wg.Wait()
 
-	printPages(cfg.pages)
-
+	writeCSVReport(cfg.pages, "report.csv")
 }
